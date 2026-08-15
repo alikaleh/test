@@ -9,7 +9,11 @@ set(AUDIO_CORE_SOURCES
     src/output_truth.cpp
     src/engine.cpp
     src/wav_decoder.cpp
+    src/wav_decode_pump.cpp
     src/pcm_ring_buffer.cpp
+    src/pcm_ring_renderer.cpp
+    src/pcm_converter.cpp
+    src/smoothed_gain.cpp
 )
 
 if(ANDROID)

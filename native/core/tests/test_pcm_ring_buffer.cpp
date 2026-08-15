@@ -5,6 +5,7 @@
 #include <iostream>
 
 #include "audiophile/pcm_ring_buffer.h"
+#include "audiophile/pcm_ring_renderer.h"
 
 namespace {
 
@@ -45,4 +46,27 @@ void RunPcmRingBufferTests() {
   Require(ring.Write(partial, 2) == 1, "source span bounds frame count");
   ring.Reset();
   Require(ring.AvailableToRead() == 0 && ring.AvailableToWrite() == 4, "reset while stopped");
+
+  const std::array<std::byte, 4> tail{
+      std::byte{12}, std::byte{13}, std::byte{14}, std::byte{15}};
+  Require(ring.Write(tail, 2) == 2, "prime callback renderer");
+  audiophile::PcmRingRenderer renderer(ring);
+  renderer.MarkProducerEndOfStream();
+  std::array<std::byte, 8> callback_output{};
+  callback_output.fill(std::byte{0x7F});
+  const auto rendered = renderer.Render(callback_output, 4);
+  Require(rendered.disposition == audiophile::RenderDisposition::DrainComplete &&
+              rendered.frames_from_source == 2 && rendered.silence_frames == 2,
+          "renderer drains EOS and reports underrun silence");
+  Require(callback_output[0] == std::byte{12} && callback_output[3] == std::byte{15} &&
+              callback_output[4] == std::byte{0} && callback_output[7] == std::byte{0},
+          "renderer copies PCM then zero-fills missing frames");
+  const auto diagnostics = renderer.Diagnostics();
+  Require(diagnostics.callbacks == 1 && diagnostics.source_frames == 2 &&
+              diagnostics.underrun_callbacks == 1 && diagnostics.silence_frames == 2,
+          "renderer exposes atomic callback diagnostics");
+
+  std::array<std::byte, 1> too_small{};
+  Require(renderer.Render(too_small, 1).disposition == audiophile::RenderDisposition::InvalidBuffer,
+          "renderer rejects undersized output span");
 }

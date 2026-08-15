@@ -9,8 +9,8 @@ Deliver and review architecture, dependency rules, models, native/DSP contracts,
 1. ✅ Create Gradle build modules and Compose shell.
 2. ✅ Implement pure Kotlin state reducer and tests.
 3. ✅ Build C++ core with a host-test target and JNI bootstrap bridge.
-4. 🟡 Implement WAV PCM decoder first; PCM/float/extensible parsing, bounded ring buffering, native descriptor inspection, and tests are complete. Streaming output remains; FLAC follows through an approved dependency.
-5. ⬜ Implement Oboe output backend and capability diagnostics.
+4. 🟡 Implement WAV PCM decoder first; PCM/float/extensible parsing, bounded decode pumping, SPSC ring buffering, callback rendering, native descriptor inspection, Studio float conversion, and tests are complete. Platform output remains; FLAC follows through an approved dependency.
+5. 🟡 Implement Oboe output backend and capability diagnostics; the platform-neutral allocation-free render stage and underrun telemetry are complete, while the Android stream backend remains.
 6. ⬜ Add basic queue/player, MediaSession service, and honest output status.
 7. 🟡 Validate PCM vectors, x-runs, lifecycle, and measured latency; parser/ring/lifecycle vectors are covered, device output measurements remain.
 8. ⬜ Add gapless for compatible WAV/FLAC fixtures before crossfade.

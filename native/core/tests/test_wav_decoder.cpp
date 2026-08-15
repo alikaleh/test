@@ -7,6 +7,8 @@
 #include <span>
 #include <vector>
 
+#include "audiophile/pcm_ring_buffer.h"
+#include "audiophile/wav_decode_pump.h"
 #include "audiophile/wav_decoder.h"
 
 namespace {
@@ -152,4 +154,26 @@ void RunWavDecoderTests() {
   MemorySource unsupported(std::move(unsupported_bytes));
   Require(decoder.Open(unsupported).error == audiophile::WavError::UnsupportedEncoding,
           "reject unsupported WAV encoding");
+
+  MemorySource pump_source(MakePcm24Wav());
+  audiophile::PcmRingBuffer ring(3, 6);
+  audiophile::WavDecodePump pump;
+  Require(static_cast<bool>(pump.Prepare(pump_source, ring, 2)), "prepare bounded WAV decode pump");
+  const auto first_pump = pump.PumpOnce();
+  Require(first_pump.status == audiophile::PumpStatus::Progress && first_pump.frames_produced == 2,
+          "pump one bounded decode chunk");
+  const auto second_pump = pump.PumpOnce();
+  Require(second_pump.status == audiophile::PumpStatus::Progress && second_pump.frames_produced == 1,
+          "pump only available ring capacity");
+  Require(pump.PumpOnce().status == audiophile::PumpStatus::RingFull,
+          "decode worker observes ring backpressure");
+
+  std::array<std::byte, 18> drained{};
+  Require(ring.Read(drained, 3) == 3, "consumer drains produced frames");
+  const auto final_pump = pump.PumpOnce();
+  Require(final_pump.status == audiophile::PumpStatus::EndOfStream &&
+              final_pump.frames_produced == 1,
+          "pump publishes final frame and end of stream");
+  Require(pump.SeekToFrame(0) && ring.AvailableToRead() == 0,
+          "stopped seek resets decoder timeline and ring");
 }

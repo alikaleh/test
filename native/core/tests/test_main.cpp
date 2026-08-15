@@ -6,6 +6,7 @@
 
 void RunWavDecoderTests();
 void RunPcmRingBufferTests();
+void RunPcmProcessingTests();
 
 namespace {
 
@@ -66,6 +67,7 @@ int main() {
   TestEngineTransitions();
   RunWavDecoderTests();
   RunPcmRingBufferTests();
+  RunPcmProcessingTests();
   std::cout << "All native audio core tests passed.\n";
   return EXIT_SUCCESS;
 }
